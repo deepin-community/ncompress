@@ -1,3 +1,6 @@
 remove-zcat.patch
 uncompress-real.patch
 fix-softlinks.patch
+manpage-cleanup.patch
+gcc-15.patch
+old-style-functions.patch

@@ -1,2 +1,6 @@
 # Upstream does not provide a GPG signed package
-ncompress source: debian-watch-does-not-check-gpg-signature
+ncompress source: debian-watch-does-not-check-openpgp-signature
+
+# I'd prefer to keep this in a form that I know works for me; this isn't team-maintained
+ncompress source: prefer-uscan-symlink
+

@@ -1,9 +1,6 @@
-:
 #!/bin/sh
-#
-version="4.2.4"
 
-echo "Build (N)compress ${version}"
+echo "Build (N)compress"
 CLS=`sh -c 'tput clear' 2>/dev/null`
 
 if expr `echo "foo\c"` : '.*c' >/dev/null
@@ -24,7 +21,7 @@ while true
 do
 	if [ "${DEFINED}" = yes ]
 	then
-		echo "${CLS}    Build (N)compress ${version}
+		echo "${CLS}    Build (N)compress
 
  1.  Directory to install compress in: ${BINDIR}
                           manual in  : ${MANDIR}
@@ -34,23 +31,9 @@ do
  5.  Compiler options                : ${CCOPT:---none--}
  6.  Libary options                  : ${LBOPT:---none--}
  7.  Special options for your system : ${EXTRA:---none--}
- 8.  Number of register variable     : ${REGISTERS}
  9.  Symbolic links                  : ${LSTAT}
 10.  Use include <utime.h>           : ${UTIME_H}"
 
-		if [ ".${DIRENT}" = .yes ] 
-		then
-			echo "11.  Your system support dirent.h"
-		else
-			if [ ".${SYSDIR}" = .yes -a ".${DIRENT}" != .yes ]
-			then
-				echo "11.  Your system support sys/dir.h"
-			else
-				echo "11.  No directory support -r disabled."
-			fi
-		fi
-	
-		echo "12.  Word must start at even addres: ${NOALLIGN}, Bytorder on your system: ${BYTEORDER} (1=msb)"
 		echo "
  d. Set default settings                    mkshar.  Create shell archive
  c. Compile compress                        mktar.   Create tar archive
@@ -62,8 +45,8 @@ do
 
 		(
 			echo "# Current parameters."
-			for var in CC CCOPT LBOPT BINDIR MANDIR DIRENT SYSDIR IBUFSIZ \
-						OBUFSIZ USERMEM REGISTERS LSTAT BYTEORDER NOALLIGN \
+			for var in CC CCOPT LBOPT BINDIR MANDIR IBUFSIZ \
+						OBUFSIZ USERMEM LSTAT BYTEORDER \
 						EXTRA DEFINED UTIME_H
 			do
 				echo "${var}='`eval echo \$\{${var}\}`'"
@@ -171,16 +154,6 @@ do
 		[ ".${var1}" != . ] && EXTRA="${var1} ${var2} ${var3} ${var4} ${varr}"
 		;;	
 
-	8)
-		if [ ".${var1}" = . ]
-		then
-			echo ${n} "Number of register variable (default:${REGISTERS}) ? ${c}"
-			read var1 dummy
-		fi
-
-		REGISTERS="${var1:-${REGISTERS}}"
-		;;
-
 	9)
 		if [ ".${var1}" = . ]
 		then
@@ -188,7 +161,7 @@ do
 			read var1 dummy
 		fi
 
-		case "${var1:-${DIRENT}}" in
+		case "${var1}" in
 		y|Y|yes|YES) LSTAT=yes; ;;
 		*)			 LSTAT=no; ;;
 		esac
@@ -201,82 +174,24 @@ do
 			read var1 dummy
 		fi
 
-		case "${var1:-${DIRENT}}" in
+		case "${var1}" in
 		y|Y|yes|YES) UTIME_H=yes; ;;
 		*)			 UTIME_H=no; ;;
 		esac
-		;;
-
-	11)
-		case "${var1}" in
-		dirent)
-			DIRENT=yes; SYSDIR=no;
-			;;
-		sys/dir) 
-			DIRENT=no; SYSDIR=yes;
-			;;
-		*)
-			echo ${n} "Do your system support dirent.h (default:${DIRENT}) ? ${c}"
-			read var1 dummy
-			case "${var1:-${DIRENT}}" in
-			y|Y|yes|YES) DIRENT=yes; SYSDIR=no; ;;
-			*)			 DIRENT=no; SYSDIR=no; ;;
-			esac
-
-			if [ ${DIRENT} = no ]
-			then
-				echo ${n} "Do your system support sys/dir.h (default:${SYSDIR}) ? ${c}"
-    			read var1 dummy
-				case "${var1:-${SYSDIR}}" in
-				y|Y|yes|YES) DIRENT=no; SYSDIR=yes; ;;
-				*)			 DIRENT=no; SYSDIR=no; ;;
-				esac
-			fi
-			;;
-		esac
-		;;
-
-	12)
-		if [ ".${var1}" = . ]
-		then
-			echo "If your system don't need word allignment for words (like 80386)"
-			echo "compress can use this fact to by faster. If your are not sure type y"
-			echo ${n} "Must words start at a even address (default:${NOALLIGN}) ? ${c}"
-			read var1 var2 varr
-		fi
-
-		if [ ".${var2}" = . ]
-		then
-			echo ${n} "Byteorder on your system (default:${BYTEORDER}) ? ${c}"
-			read var2 varr 
-		fi
-
-		case "${var1}" in
-		n|no|N|NO)	var1=no; ;;
-		*)			var1=yes; ;;
-		esac
-
- 		NOALLIGN="${var1:-${NOALLIGN}}"
- 		BYTEORDER="${var2:-${BYTEORDER}}"
 		;;
 
 	d|D)
 		echo "Testing the system to find out what kind of system we have."
 		BINDIR=/usr/bin
 		MANDIR=/usr/man/man1
-		DIRENT=no
-		SYSDIR=no
 		UTIME_H=no
 		IBUFSIZ=2048
 		OBUFSIZ=2048
 		USERMEM=0
-		REGISTERS=2
 		LSTAT=no
 		CCOPT='-O'
 		LBOPT=
 		EXTRA=
-		[ -f /usr/include/sys/dir.h ] && { SYSDIR=yes; }
-		[ -f /usr/include/dirent.h ] && { DIRENT=yes; }
 		[ -f /usr/include/utime.h ] && { UTIME_H=yes; }
 		[ -d /usr/local/bin ] && { BINDIR=/usr/local/bin; }
 		[ -d /usr/local/man ] && { BINDIR=/usr/local/man/man1; }
@@ -343,97 +258,6 @@ do
 		BYTEORDER="${BYTEORDER:-0000}"
 		echo ${BYTEORDER}
 		rm -f /tmp/sh$$.c a.out
-
-
-		echo ${n} "Test word allignment. Must words be allign: ${c}"
-		cat >/tmp/sh$$.c <<!
-		sig() {exit(1);}
-		main()
-			{
-				int		i;
-				char	bfr1[6];
-				char	bfr2[6];
-				long	test;
-		extern	int		write();
-
-				for (i = 1 ; i <= 15 ; ++i)
-					signal(i, sig);
-	
-				bfr1[0]=' ';bfr1[1]='1';bfr1[2]='2';
-				bfr1[3]='3';bfr1[4]='4';bfr1[5]=' ';
-				bfr2[0]='X';bfr2[1]='X';bfr2[2]='X';
-				bfr2[3]='X';bfr2[4]='X';bfr2[5]='X';
-
-				test = *(long *)(bfr1+1);
-				*(long *)(bfr2+0) = test;
-	
-				if (bfr2[0] == '1' && bfr2[1] == '2' && bfr2[2] == '3' &&
-					bfr2[3] == '4' && bfr2[4] == 'X')
-					write(1, "no", 2);
-
-				return 0;
-			}
-!
-		${CC} /tmp/sh$$.c && NOALLIGN=`( ./a.out ) 2>/dev/null`
-		NOALLIGN="${NOALLIGN:-yes}"
-		echo ${NOALLIGN}
-		rm -f /tmp/sh$$.c a.out core
-
-		echo ${n} "Test number of register vars. Registers var: ${c}"
-		cat >/tmp/sh$$.c <<!
-		main()
-			{
-				long			l11;
-				long			l12;
-				long			l13;
-				long			l1;
-				register long	rl01; register long	rl02;
-				register long	rl03; register long	rl04;
-				register long	rl05; register long	rl06;
-				register long	rl07; register long	rl08;
-				register long	rl09; register long	rl10;
-				register long	rl11; register long	rl12;
-				register long	rl13; register long	rl14;
-				register long	rl15; register long	rl16;
-				register long	rl17; register long	rl18;
-				register long	rl19; register long	rl20;
-				long			l2;
-				long			l22;
-				long			l23;
-				long			l24;
-
-				l1 = (char *)&l1-(char *)&l2;
-				if (l1 < 0)	l1 = -l1;
-				l1 = 21-(l1/sizeof(long));
-				if (l1 > 0 && l1 < 21)
-					printf("%ld", l1);
-				exit(0);
-			}
-!
-		cc /tmp/sh$$.c && REGISTERS=`./a.out`
-		REGISTERS=${REGISTERS:-2};
-		echo ${REGISTERS}
-		rm -f a.out /tmp/sh$$.c
-
-		echo ${n} "Test if errno is declared in errno.h: ${c}"
-		cat >/tmp/sh$$.c <<!
-#include	<stdio.h>
-#include	<errno.h>
-		main()
-			{
-				return	errno;
-			}
-!
-		if cc /tmp/sh$$.c
-		then
-			echo "Yes"
-		else
-			echo "No"
-			EXTRA="${EXTRA} -DDEF_ERRNO=1"
-		fi
-
-		rm -f a.out /tmp/sh$$.c
-
 
 		echo ${n} "Test if system support symbolic links? ${c}"
 		cat >/tmp/sh$$.c <<!
@@ -547,28 +371,24 @@ do
 
 		DEFINED=yes
 		echo ""
-		echo "I have now create the default options for compiling compress ${version}"
+		echo "I have now create the default options for compiling compress"
 	;;
 
 	c|C)
 		options="${CCOPT} -o compress"
-		[ "${DIRENT}" = yes ] && options="${options} -DDIRENT=1"
-		[ "${SYSDIR}" = yes ] && options="${options} -DSYSDIR=1"
 		[ "${LSTAT}" != no  ] && options="${options} -DLSTAT=1"
 		[ "${UTIME_H}" != no  ] && options="${options} -DUTIME_H=1"
 		options="${options} -DUSERMEM=${USERMEM}"
-		options="${options} -DREGISTERS=${REGISTERS}"
 		options="${options} -DIBUFSIZ=${IBUFSIZ} -DOBUFSIZ=${OBUFSIZ}"
 		options="${options} -DBYTEORDER=${BYTEORDER}"
-		[ "${NOALLIGN}" = no ] && options="${options} -DNOALLIGN=1"
 		options="${options} ${EXTRA}"
 
 		echo ""
-		echo "Compiling compress ${version}"
+		echo "Compiling compress"
 
-		echo ${CC} ${options} compress42.c ${LBOPT}
+		echo ${CC} ${options} compress.c ${LBOPT}
 
-		if ${CC} ${options} compress42.c ${LBOPT}
+		if ${CC} ${options} compress.c ${LBOPT}
 		then
 			echo ""
 			./compress -V
@@ -585,23 +405,19 @@ do
 
 	s|S)
 		options="-O -S"
-		[ "${DIRENT}" = yes ] && options="${options} -DDIRENT=1"
-		[ "${SYSDIR}" = yes ] && options="${options} -DSYSDIR=1"
 		[ "${LSTAT}" != no  ] && options="${options} -DLSTAT=1"
 		[ "${UTIME_H}" != no  ] && options="${options} -DUTIME_H=1"
 		options="${options} -DUSERMEM=${USERMEM}"
-		options="${options} -DREGISTERS=${REGISTERS}"
 		options="${options} -DIBUFSIZ=${IBUFSIZ} -DOBUFSIZ=${OBUFSIZ}"
 		options="${options} -DBYTEORDER=${BYTEORDER}"
-		[ "${NOALLIGN}" = no ] && options="${options} -DNOALLIGN=1"
 		options="${options} ${EXTRA}"
 
 		echo ""
-		echo "Compiling compress ${version}"
+		echo "Compiling compress"
 
-		echo ${CC} ${options} compress42.c 
+		echo ${CC} ${options} compress.c
 
-		${CC} ${options} compress42.c 
+		${CC} ${options} compress.c
 		echo ""
 		echo ${n} "Press return to continue${c}"
 		read dummy
@@ -741,15 +557,11 @@ do
 
 	genmake)
 		options=
-		[ "${DIRENT}" = yes ] && options="${options} -DDIRENT=1"
-		[ "${SYSDIR}" = yes ] && options="${options} -DSYSDIR=1"
 		[ "${LSTAT}" != no  ] && options="${options} -DLSTAT=1"
 		[ "${UTIME_H}" != no  ] && options="${options} -DUTIME_H=1"
 		options="${options} -DUSERMEM=${USERMEM}"
-		options="${options} -DREGISTERS=${REGISTERS}"
 		options="${options} -DIBUFSIZ=${IBUFSIZ} -DOBUFSIZ=${OBUFSIZ}"
 		options="${options} -DBYTEORDER=${BYTEORDER}"
-		[ "${NOALLIGN}" = no ] && options="${options} -DNOALLIGN=1"
 		options="${options} ${EXTRA}"
 
 		cat - <<! >Makefile
@@ -768,17 +580,12 @@ MANDIR=${MANDIR}
 # options is a collection of:
 #
 #	-DAMIGA=1					Amiga support.
-#	-DDIRENT=1					Use dirent.h
-#	-DSYSDIR=1					Use sys/dir.h
 #	-DLSTAT=1					Use lstat for finding symlinks.
 #	-DUTIME_H=1					Use utime.h
 #	-DUSERMEM=<size>			Availble memory for compress (default 800k).
-#	-DREGISTERS=<nbr>			Number of registers (default 2).
 #	-DIBUFSIZ=<size>			Input buffer size (default BUFSIZ).
 #	-DOBUFSIZ=<size>			Output buffer size (default BUFSIZ)
 #	-DBYTEORDER=<order>			Byte order (default: unknown).
-#	-DNOALLIGN=1				Data word allignment (default: yes).
-#	-DDEF_ERRNO=1				Define error (not defined in errno.h).
 #	-DMAXSEG_64K=1 -BITS=16		Support segment processsor like 80286.
 #
 options=${options}
@@ -787,8 +594,8 @@ options=${options}
 LBOPT=${LBOPT}
 
 
-compress:	Makefile compress42.c patchlevel.h
-	$(CC) -o compress $(options) compress42.c $(LBOPT)
+compress:	Makefile compress.c patchlevel.h
+	$(CC) -o compress $(options) compress.c $(LBOPT)
 
 install:	compress
 		[ -f \$(BINDIR)/compress ] && \\
@@ -814,14 +621,14 @@ cleanup:
 	mkshar)
 		xshar -sc -opart -l64 MANIFEST Acknowleds zmore Changes compress.1 \
             zcmp zmore.1 README LZW.INFO zcmp.1 zdiff build Makefile.def \
-			compress42.c patchlevel.h
+			compress.c patchlevel.h
 		;;
 
 	mktar)
 		rm -f comp.tar
 		tar cvf comp.tar MANIFEST Acknowleds zmore Changes compress.1 \
             zcmp zmore.1 README LZW.INFO zcmp.1 zdiff build Makefile.def \
-			compress42.c patchlevel.h
+			compress.c patchlevel.h
 		;;
 
 	cleanup)

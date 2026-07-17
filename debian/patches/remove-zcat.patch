@@ -13,7 +13,7 @@ Index: ncompress/compress.1
  .SH SYNOPSIS
  .ll +8
  .B compress
-@@ -38,15 +38,6 @@ compress, uncompress, zcat \- compress a
+@@ -42,15 +42,6 @@ compress, uncompress, zcat \- compress a
  ] [
  .I "name \&..."
  ]
@@ -29,7 +29,7 @@ Index: ncompress/compress.1
  .SH DESCRIPTION
  .I Compress
  reduces the size of the named files using adaptive Lempel\-Ziv coding.
-@@ -73,9 +64,7 @@ is run in the foreground,
+@@ -77,9 +68,7 @@ is run in the foreground,
  the user is prompted as to whether an existing file should be overwritten.
  .PP
  Compressed files can be restored to their original form using
@@ -40,7 +40,7 @@ Index: ncompress/compress.1
  .PP
  .I uncompress
  takes a list of files on its command line and replaces each
-@@ -93,19 +82,6 @@ option makes
+@@ -103,19 +92,6 @@ option makes
  .I compress/uncompress
  write to the standard output; no files are changed.
  .PP

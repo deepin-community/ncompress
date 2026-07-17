@@ -21,7 +21,11 @@ check:
 	./tests/runtests.sh
 
 PN = ncompress
-PV = $(shell awk '{print $$NF; exit}' Changes)
+PV := $(shell awk '{print $$NF; exit}' Changes)
+PATCHVER := $(shell awk '{print $$NF; exit}' patchlevel.h | cut -d\" -f1)
+ifneq ($(PV),$(PATCHVER))
+$(error Changes has version $(PV) but patchlevel.h has $(PATCHVER))
+endif
 P = $(PN)-$(PV)
 dist:
 	git archive --prefix=$(P)/ HEAD | gzip -9 > $(P).tar.gz
