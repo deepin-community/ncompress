@@ -4,11 +4,11 @@ Description: Use uncompress.real instead of uncompress.
  uncompress.real rather than uncompress.  See README.Debian for more
  information.
 Author: Kenneth J. Pronovici <pronovic@debian.org>
-Index: ncompress/compress42.c
+Index: ncompress/compress.c
 ===================================================================
---- ncompress.orig/compress42.c
-+++ ncompress/compress42.c
-@@ -731,7 +731,7 @@ main(argc, argv)
+--- ncompress.orig/compress.c
++++ ncompress/compress.c
+@@ -618,7 +618,7 @@ main(argc, argv)
  		else
  			progname = argv[0];
  
@@ -29,7 +29,7 @@ Index: ncompress/compress.1
  .SH SYNOPSIS
  .ll +8
  .B compress
-@@ -24,7 +24,7 @@ compress, uncompress \- compress and exp
+@@ -26,7 +26,7 @@ compress, uncompress \- compress and exp
  ]
  .ll -8
  .br
@@ -38,7 +38,7 @@ Index: ncompress/compress.1
  [
  .B \-f
  ] [
-@@ -39,6 +39,14 @@ compress, uncompress \- compress and exp
+@@ -43,6 +43,14 @@ compress, uncompress \- compress and exp
  .I "name \&..."
  ]
  .SH DESCRIPTION
@@ -53,7 +53,7 @@ Index: ncompress/compress.1
  .I Compress
  reduces the size of the named files using adaptive Lempel\-Ziv coding.
  Whenever possible,
-@@ -64,9 +72,9 @@ is run in the foreground,
+@@ -68,9 +76,9 @@ is run in the foreground,
  the user is prompted as to whether an existing file should be overwritten.
  .PP
  Compressed files can be restored to their original form using
@@ -65,7 +65,7 @@ Index: ncompress/compress.1
  takes a list of files on its command line and replaces each
  file whose name ends with
  .B "\&.Z"
-@@ -79,7 +87,7 @@ timestamps of the compressed file.
+@@ -89,7 +97,7 @@ keep the input files instead of automati
  The
  .B \-c
  option makes
@@ -74,7 +74,7 @@ Index: ncompress/compress.1
  write to the standard output; no files are changed.
  .PP
  If the
-@@ -129,7 +137,7 @@ the algorithm to adapt to the next "bloc
+@@ -141,7 +149,7 @@ the algorithm to adapt to the next "bloc
  Note that the
  .B \-b
  flag is omitted for
@@ -83,7 +83,7 @@ Index: ncompress/compress.1
  since the 
  .I bits
  parameter specified during compression
-@@ -178,7 +186,7 @@ Maxbits must follow
+@@ -190,7 +198,7 @@ Maxbits must follow
  not in compressed format
  .in +8
  The file specified to
@@ -92,7 +92,7 @@ Index: ncompress/compress.1
  has not been compressed.
  .in -8
  .IR file :
-@@ -215,7 +223,7 @@ already exists; do you wish to overwrite
+@@ -227,7 +235,7 @@ already exists; do you wish to overwrite
  .in +8
  Respond "y" if you want the output file to be replaced; "n" if not.
  .in -8

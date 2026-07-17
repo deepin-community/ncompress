@@ -1,0 +1,79 @@
+Description: Address compiler errors from gcc-15.
+ GCC 15 now defaults to the C23/C++23 standards, which exposed an FTBFS
+ due to the definition of abort_compress(). To fix it, I've added the
+ sig argument, which is ignored.
+Author: Kenneth J. Pronovici <pronovic@debian.org>
+Bug-Debian: http://bugs.debian.org/1097438
+Index: ncompress/compress.c
+===================================================================
+--- ncompress.orig/compress.c
++++ ncompress/compress.c
+@@ -535,7 +535,7 @@ void  	compress		ARGS((int,int));
+ void  	decompress		ARGS((int,int));
+ void  	read_error		ARGS((void));
+ void  	write_error		ARGS((void));
+-void 	abort_compress	ARGS((void));
++void 	abort_compress	ARGS((int));
+ void  	prratio			ARGS((FILE *,long,long));
+ void  	about			ARGS((void));
+ 
+@@ -590,14 +590,14 @@ main(argc, argv)
+ 
+ #ifdef SIGINT
+ 		if ((fgnd_flag = (signal(SIGINT, SIG_IGN)) != SIG_IGN))
+-			signal(SIGINT, (SIG_TYPE)abort_compress);
++			signal(SIGINT, abort_compress);
+ #endif
+ 
+ #ifdef SIGTERM
+-		signal(SIGTERM, (SIG_TYPE)abort_compress);
++		signal(SIGTERM, abort_compress);
+ #endif
+ #ifdef SIGHUP
+-		signal(SIGHUP, (SIG_TYPE)abort_compress);
++		signal(SIGHUP, abort_compress);
+ #endif
+ 
+ #ifdef COMPATIBLE
+@@ -1586,7 +1586,7 @@ resetbuf:	;
+ 					if (code >= 256) {
+ 						fprintf(stderr, "oldcode:-1 code:%i\n", (int)(code));
+ 						fprintf(stderr, "uncompress: corrupt input\n");
+-						abort_compress();
++						abort_compress(0); /* argument is ignored */
+ 					}
+ 					outbuf[outpos++] = (char_type)(finchar = (int)(oldcode = code));
+ 					continue;
+@@ -1618,7 +1618,7 @@ resetbuf:	;
+ 						fprintf(stderr, "insize:%d posbits:%d inbuf:%02X %02X %02X %02X %02X (%d)\n", insize, posbits,
+ 								p[-1],p[0],p[1],p[2],p[3], (posbits&07));
+ 			    		fprintf(stderr, "uncompress: corrupt input\n");
+-						abort_compress();
++						abort_compress(0); /* argument is ignored */
+ 					}
+ 
+         	    	*--stackp = (char_type)finchar;
+@@ -1691,7 +1691,7 @@ read_error()
+ 	{
+ 		fprintf(stderr, "\nread error on");
+ 	    perror((ifname[0] != '\0') ? ifname : "stdin");
+-		abort_compress();
++		abort_compress(0); /* argument is ignored */
+ 	}
+ 
+ void
+@@ -1699,11 +1699,12 @@ write_error()
+ 	{
+ 		fprintf(stderr, "\nwrite error on");
+ 	    perror(ofname ? ofname : "stdout");
+-		abort_compress();
++		abort_compress(0); /* argument is ignored */
+ 	}
+ 
+ void
+-abort_compress()
++abort_compress(sig)
++	int sig;
+ 	{
+ 		if (remove_ofname)
+ 	    	unlink(ofname);

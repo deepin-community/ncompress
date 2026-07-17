@@ -1,7 +1,44 @@
+ncompress (5.0-3) unstable; urgency=medium
+
+  * Update debian/copyright to reflect 2025 for Debian changes.
+  * Bump standards version to 4.7.0.0 (no packaging changes).
+  * Address ftbfs when using gcc-15 with gcc-15.patch (closes: #1097438).
+  * Address warnings from -Wold-style-definition in old-style-functions.patch.
+
+ -- Kenneth J. Pronovici <pronovic@debian.org>  Sun, 23 Feb 2025 16:53:21 +0000
+
+ncompress (5.0-2) unstable; urgency=medium
+
+  * Accept patch to fix mandoc warnings in compress.1 (closes: #1071482).
+  * Adjust offsets on existing patches so they apply cleanly.
+  * Update debian/copyright to reflect 2024 for Debian changes.
+
+ -- Kenneth J. Pronovici <pronovic@debian.org>  Tue, 21 May 2024 21:44:31 +0000
+
+ncompress (5.0-1) unstable; urgency=medium
+
+  * New upstream release.
+  * Fix debian/watch to work with new upstream version format.
+  * Adjust uncompress-real.patch to account for new upstream filename.
+  * Update debian/copyright to reflect 2023 for Debian changes.
+  * Bump standards version to 4.6.2.0 (no packaging changes).
+
+ -- Kenneth J. Pronovici <pronovic@debian.org>  Sun, 17 Dec 2023 00:54:42 +0000
+
+ncompress (4.2.4.6-6) unstable; urgency=medium
+
+  * Bump standards version to 4.6.1.0 (no packaging changes).
+  * Update copyright year for Debian contributions in debian/copyright.
+  * Add lintian override for pedantic prefer-uscan-symlink warning.
+
+ -- Kenneth J. Pronovici <pronovic@debian.org>  Mon, 05 Sep 2022 22:31:13 +0000
+
 ncompress (4.2.4.6-5) unstable; urgency=medium
 
   * Bump standards version to 4.6.0.0 (no packaging changes).
   * Update debian/watch to reflect version 4 format (no changes).
+  * Fix name of Lintian override per warning from Lintian.
+  * Update copyright statement for Debian contributions per Lintian warning.
 
  -- Kenneth J. Pronovici <pronovic@debian.org>  Wed, 18 Aug 2021 15:14:28 +0000
 

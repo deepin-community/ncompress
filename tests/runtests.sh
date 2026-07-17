@@ -25,7 +25,17 @@ echo "using compress: ${COMPRESS}"
 echo "Setting up test env"
 
 TMPDIR=""
-trap 'rm -rf "${TMPDIR}"' EXIT
+cleanup() {
+	# See if we're exiting due to an error.
+	local ret=$1
+	# Don't allow failures in this hook to prevent final cleanup.
+	set +e
+	if [ ${ret} -ne 0 ]; then
+		ls -Ral "${TMPDIR}"
+	fi
+	rm -rf "${TMPDIR}"
+}
+trap 'cleanup $?' EXIT
 TMPDIR="$(mktemp -d)"
 
 cd "${TMPDIR}"
@@ -98,6 +108,10 @@ if compress -r emptydir; then false; fi
 : "### Check directory compression"
 compress -r subdir
 
+: "### Check directory compression resume"
+uncompress subdir/i
+compress -r subdir
+
 : "### Check empty directory decompression"
 if uncompress -r emptydir; then false; fi
 
@@ -106,6 +120,10 @@ uncompress -r subdir
 
 : "### Check uncompressed directory decompression"
 if uncompress -r subdir; then false; fi
+
+: "### Check directory decompression resume"
+compress subdir/i
+uncompress -r subdir
 
 : "### Check various error edge cases"
 if compress missing; then false; fi
@@ -147,5 +165,13 @@ compress i
 uncompress i
 compress i
 uncompress i.Z
+
+: "### Check keep option"
+compress -k i
+[ -e i -a -e i.Z ]
+rm i
+uncompress -k i
+[ -e i -a -e i.Z ]
+rm i.Z
 
 : "### All passed!"

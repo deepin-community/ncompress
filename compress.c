@@ -1,4 +1,4 @@
-/* (N)compress42.c - File compression ala IEEE Computer, Mar 1992.
+/* (N)compress.c - File compression ala IEEE Computer, Mar 1992.
  *
  * Authors:
  *   Spencer W. Thomas   (decvax!harpo!utah-cs!utah-gr!thomas)
@@ -10,6 +10,7 @@
  *   Dave Mack           (csu@alembic.acs.com)
  *   Peter Jannesen, Network Communication Systems
  *                       (peter@ncs.nl)
+ *   Mike Frysinger      (vapier@gmail.com)
  *
  * Revision 4.2.3  92/03/14 peter@ncs.nl
  *   Optimise compress and decompress function and a lot of cleanups.
@@ -136,7 +137,6 @@
 #endif
 
 #ifdef __MINGW32__
-#	define	DIRENT
 #	define	MINGW
 #endif
 
@@ -152,18 +152,13 @@
 #include	<errno.h>
 
 #if !defined(DOS) && !defined(WINDOWS)
+#	include	<dirent.h>
+#	define RECURSIVE 1
 #	include	<unistd.h>
+#else
+#	include	<io.h>
 #endif
 
-#ifdef DIRENT
-#	include	<dirent.h>
-#	define	RECURSIVE		1
-#	undef	SYSDIR
-#endif
-#ifdef SYSDIR
-#	include	<sys/dir.h>
-#	define	RECURSIVE		1
-#endif
 #ifdef UTIME_H
 #	include	<utime.h>
 #else
@@ -189,7 +184,7 @@
 #	define	utime(pathname, times) 0
 #endif
 
-#if defined(WINDOWS)
+#if defined(MINGW) || defined(WINDOWS)
 #	define isatty(fd) 0
 #	define open _open
 #	define close _close
@@ -197,6 +192,9 @@
 #	define strdup _strdup
 #	define unlink _unlink
 #	define write _write
+#else
+/* NB: macOS has a setmode() that is different from Windows. */
+#	define setmode(fd, mode)
 #endif
 
 #ifndef	LSTAT
@@ -205,15 +203,11 @@
 
 #if defined(DOS) || defined(WINDOWS)
 #	define	F_OK	0
-static inline access(const char *pathname, int mode)
+static inline int access(const char *pathname, int mode)
 {
 	struct stat st;
-	return lstat(pathname, &st) == 0;
+	return lstat(pathname, &st);
 }
-#endif
-
-#ifdef	DEF_ERRNO
-	extern int	errno;
 #endif
 
 #include "patchlevel.h"
@@ -266,27 +260,9 @@ static inline access(const char *pathname, int mode)
 #	define	BYTEORDER	0000
 #endif
 
-#ifndef	NOALLIGN
-#	define	NOALLIGN	0
-#endif
-
 /*
  * machine variants which require cc -Dmachine:  pdp11, z8000, DOS
  */
-
-#ifdef interdata	/* Perkin-Elmer													*/
-#	define SIGNED_COMPARE_SLOW	/* signed compare is slower than unsigned 			*/
-#endif
-
-#ifdef pdp11	 	/* PDP11: don't forget to compile with -i 						*/
-#	define	BITS 		12	/* max bits/code for 16-bit machine 					*/
-#	define	NO_UCHAR		/* also if "unsigned char" functions as signed char 	*/
-#endif /* pdp11 */
-
-#ifdef z8000		/* Z8000: 														*/
-#	define	BITS 	12	/* 16-bits processor max 12 bits							*/
-#	undef	vax			/* weird preprocessor 										*/
-#endif /* z8000 */
 
 #ifdef	DOS			/* PC/XT/AT (8088) processor									*/
 #	define	BITS   16	/* 16-bits processor max 12 bits							*/
@@ -295,8 +271,6 @@ static inline access(const char *pathname, int mode)
 #	endif
 #	undef	BYTEORDER
 #	define	BYTEORDER 	4321
-#	undef	NOALLIGN
-#	define	NOALLIGN	1
 #endif /* DOS */
 
 #ifndef	O_BINARY
@@ -381,91 +355,6 @@ typedef	unsigned char	char_type;
 
 #define MAXCODE(n)	(1L << (n))
 
-#ifndef	REGISTERS
-#	define	REGISTERS	2
-#endif
-#define	REG1	
-#define	REG2	
-#define	REG3	
-#define	REG4	
-#define	REG5	
-#define	REG6	
-#define	REG7	
-#define	REG8	
-#define	REG9	
-#define	REG10
-#define	REG11	
-#define	REG12	
-#define	REG13
-#define	REG14
-#define	REG15
-#define	REG16
-#if REGISTERS >= 1
-#	undef	REG1
-#	define	REG1	register
-#endif
-#if REGISTERS >= 2
-#	undef	REG2
-#	define	REG2	register
-#endif
-#if REGISTERS >= 3
-#	undef	REG3
-#	define	REG3	register
-#endif
-#if REGISTERS >= 4
-#	undef	REG4
-#	define	REG4	register
-#endif
-#if REGISTERS >= 5
-#	undef	REG5
-#	define	REG5	register
-#endif
-#if REGISTERS >= 6
-#	undef	REG6
-#	define	REG6	register
-#endif
-#if REGISTERS >= 7
-#	undef	REG7
-#	define	REG7	register
-#endif
-#if REGISTERS >= 8
-#	undef	REG8
-#	define	REG8	register
-#endif
-#if REGISTERS >= 9
-#	undef	REG9
-#	define	REG9	register
-#endif
-#if REGISTERS >= 10
-#	undef	REG10
-#	define	REG10	register
-#endif
-#if REGISTERS >= 11
-#	undef	REG11
-#	define	REG11	register
-#endif
-#if REGISTERS >= 12
-#	undef	REG12
-#	define	REG12	register
-#endif
-#if REGISTERS >= 13
-#	undef	REG13
-#	define	REG13	register
-#endif
-#if REGISTERS >= 14
-#	undef	REG14
-#	define	REG14	register
-#endif
-#if REGISTERS >= 15
-#	undef	REG15
-#	define	REG15	register
-#endif
-#if REGISTERS >= 16
-#	undef	REG16
-#	define	REG16	register
-#endif
-
-
 union	bytes
 {
 	long	word;
@@ -489,14 +378,8 @@ union	bytes
 #endif
 	} bytes;
 } ;
-#if BYTEORDER == 4321 && NOALLIGN == 1
-#define	output(b,o,c,n)	{													\
-							*(long *)&((b)[(o)>>3]) |= ((long)(c))<<((o)&0x7);\
-							(o) += (n);										\
-						}
-#else
 #ifdef BYTEORDER
-#define	output(b,o,c,n)	{	REG1 char_type	*p = &(b)[(o)>>3];				\
+#define	output(b,o,c,n)	{	char_type	*p = &(b)[(o)>>3];					\
 							union bytes i;									\
 							i.word = ((long)(c))<<((o)&0x7);				\
 							p[0] |= i.bytes.b1;								\
@@ -505,36 +388,28 @@ union	bytes
 							(o) += (n);										\
 						}
 #else
-#define	output(b,o,c,n)	{	REG1 char_type	*p = &(b)[(o)>>3];				\
-							REG2 long		 i = ((long)(c))<<((o)&0x7);	\
+#define	output(b,o,c,n)	{	char_type	*p = &(b)[(o)>>3];					\
+							long		 i = ((long)(c))<<((o)&0x7);		\
 							p[0] |= (char_type)(i);							\
 							p[1] |= (char_type)(i>>8);						\
 							p[2] |= (char_type)(i>>16);						\
 							(o) += (n);										\
 						}
 #endif
-#endif
-#if BYTEORDER == 4321 && NOALLIGN == 1
-#define	input(b,o,c,n,m){													\
-							(c) = (*(long *)(&(b)[(o)>>3])>>((o)&0x7))&(m);	\
-							(o) += (n);										\
-						}
-#else
-#define	input(b,o,c,n,m){	REG1 char_type 		*p = &(b)[(o)>>3];			\
+#define	input(b,o,c,n,m){	char_type 		*p = &(b)[(o)>>3];				\
 							(c) = ((((long)(p[0]))|((long)(p[1])<<8)|		\
 									 ((long)(p[2])<<16))>>((o)&0x7))&(m);	\
 							(o) += (n);										\
 						}
-#endif
 
 char			*progname;			/* Program name									*/
 int 			silent = 0;			/* don't tell me about errors					*/
 int 			quiet = 1;			/* don't tell me about compression 				*/
 int				do_decomp = 0;		/* Decompress mode								*/
 int				force = 0;			/* Force overwrite of files and links			*/
+int				keep = 0;			/* Keep input files								*/
 int				nomagic = 0;		/* Use a 3-byte magic number header,			*/
 									/* unless old file 								*/
-int				block_mode = BLOCK_MODE;/* Block compress mode -C compatible with 2.0*/
 int				maxbits = BITS;		/* user settable max # bits/code 				*/
 int 			zcat_flg = 0;		/* Write output on stdout, suppress messages 	*/
 int				recursive = 0;  	/* compress directories 						*/
@@ -706,12 +581,12 @@ void  	about			ARGS((void));
  */ 
 int
 main(argc, argv)
-	REG1	int 	 argc;
-	REG2	char	*argv[];
+	int 	 argc;
+	char	*argv[];
 	{
-    	REG3	char		**filelist;
-		REG4	char		**fileptr;
-		int		seen_double_dash = 0;
+		char **filelist;
+		char **fileptr;
+		int seen_double_dash = 0;
 
 #ifdef SIGINT
 		if ((fgnd_flag = (signal(SIGINT, SIG_IGN)) != SIG_IGN))
@@ -755,6 +630,7 @@ main(argc, argv)
      	 * -d => do_decomp
      	 * -v => unquiet
      	 * -f => force overwrite of output file
+		 * -k => keep input files
      	 * -n => no header: useful to uncompress old files
      	 * -b maxbits => maxbits.  If -b is specified, then maxbits MUST be given also.
      	 * -c => cat all output to stdout
@@ -795,6 +671,10 @@ main(argc, argv)
 						do_decomp = 1;
 						break;
 
+					case 'k':
+						keep = 1;
+						break;
+
 			    	case 'f':
 			    	case 'F':
 						force = 1;
@@ -802,10 +682,6 @@ main(argc, argv)
 
 			    	case 'n':
 						nomagic = 1;
-						break;
-
-			    	case 'C':
-						block_mode = 0;
 						break;
 
 			    	case 'b':
@@ -867,6 +743,9 @@ nextarg:	continue;
 			exit_code = 0;
 			remove_ofname = 0;
 
+			setmode(0, O_BINARY);
+			setmode(1, O_BINARY);
+
 			if (do_decomp == 0)
 			{
 				compress(0, 1);
@@ -885,6 +764,9 @@ nextarg:	continue;
 				decompress(0, 1);
 		}
 
+		if (recursive && exit_code == -1) {
+			fprintf(stderr, "no files processed after recursive search\n");
+		}
 		exit((exit_code== -1) ? 1:exit_code);
 	}
 
@@ -892,20 +774,21 @@ void
 Usage(int status)
 	{
 		fprintf(status ? stderr : stdout, "\
-Usage: %s [-dfhvcVr] [-b maxbits] [--] [file ...]\n\
-       -d   If given, decompression is done instead.\n\
-       -c   Write output on stdout, don't remove original.\n\
-       -b   Parameter limits the max number of bits/code.\n", progname);
-		fprintf(status ? stderr : stdout, "\
-       -f   Forces output file to be generated, even if one already.\n\
-            exists, and even if no space is saved by compressing.\n\
-            If -f is not used, the user will be prompted if stdin is.\n\
-            a tty, otherwise, the output file will not be overwritten.\n\
-       -h   This help output.\n\
-       -v   Write compression statistics.\n\
-       -V   Output version and compile options.\n\
-       -r   Recursive. If a filename is a directory, descend\n\
-            into it and compress everything in it.\n");
+Usage: %s [-dfhvcVr] [-b maxbits] [--] [path ...]\n\
+  --   Halt option processing and treat all remaining args as paths.\n\
+  -d   If given, decompression is done instead.\n\
+  -c   Write output on stdout, don't remove original.\n\
+  -k   Keep input files (do not automatically remove).\n\
+  -b   Parameter limits the max number of bits/code.\n\
+  -f   Forces output file to be generated, even if one already.\n\
+       exists, and even if no space is saved by compressing.\n\
+       If -f is not used, the user will be prompted if stdin is.\n\
+       a tty, otherwise, the output file will not be overwritten.\n\
+  -h   This help output.\n\
+  -v   Write compression statistics.\n\
+  -V   Output version and compile options.\n\
+  -r   Recursive. If a path is a directory, compress everything in it.\n",
+			progname);
 
     		exit(status);
 	}
@@ -1001,6 +884,18 @@ comprexx(fileptr)
 				{
 					if (!has_z_suffix)
 					{
+						/* Ignore this scenario in recursive mode: while we
+						 * decompress files in this dir, our readdir scan
+						 * might turn up those new files.  There is no way
+						 * to efficiently handle this on very large dirs,
+						 * so we ignore it.  This also allows the user to
+						 * easily resume partial decompressions.
+						 */
+						if (recursive) {
+							free(tempname);
+							return;
+						}
+
 						if (!quiet)
 		  					fprintf(stderr,"%s - no .Z suffix\n",tempname);
 
@@ -1026,7 +921,11 @@ comprexx(fileptr)
 				{
 					if (has_z_suffix)
 					{
-		 	 			fprintf(stderr, "%s: already has .Z suffix -- no change\n", tempname);
+						/* Ignore this scenario in recursive mode.
+						 * See comment above in the decompress path.
+						 */
+						if (!recursive)
+							fprintf(stderr, "%s: already has .Z suffix -- no change\n", tempname);
 						free(tempname);
 						return;
 					}
@@ -1118,6 +1017,7 @@ comprexx(fileptr)
 			else
 			{
 				fdout = 1;
+				setmode(fdout, O_BINARY);
 				remove_ofname = 0;
 			}
 
@@ -1204,7 +1104,7 @@ comprexx(fileptr)
 
 					remove_ofname = 0;
 
-					if (unlink(ifname))	/* Remove input file */
+					if (!keep && unlink(ifname))	/* Remove input file */
 					{
 						fprintf(stderr, "\nunlink error (ignored) ");
 	    				perror(ifname);
@@ -1245,14 +1145,10 @@ error:
 #ifdef	RECURSIVE
 void
 compdir(dir)
-	REG3	char	*dir;
+	char	*dir;
 	{
-#ifndef	DIRENT
-		REG1 	struct direct	*dp;
-#else
-		REG1 	struct dirent	*dp;
-#endif
-		REG2	DIR				*dirp;
+		struct dirent *dp;
+		DIR *dirp;
 		char					*nptr;
 		char					*fptr;
 		unsigned long			 dir_size = strlen(dir);
@@ -1278,19 +1174,6 @@ compdir(dir)
 			printf("%s unreadable\n", dir);		/* not stderr! */
 			return ;
 		}
-		/*
-		** WARNING: the following algorithm will occasionally cause
-		** compress to produce error warnings of the form "<filename>.Z
-		** already has .Z suffix - ignored". This occurs when the
-		** .Z output file is inserted into the directory below
-		** readdir's current pointer.
-		** These warnings are harmless but annoying. The alternative
-		** to allowing this would be to store the entire directory
-		** list in memory, then compress the entries in the stored
-		** list. Given the depth-first recursive algorithm used here,
-		** this could use up a tremendous amount of memory. I don't
-		** think it's worth it. -- Dave Mack
-		*/
 
 		while ((dp = readdir(dirp)) != NULL)
 		{
@@ -1342,21 +1225,19 @@ compress(fdin, fdout)
 	int		fdin;
 	int		fdout;
 	{
-		REG2	long		hp;
-		REG3	int			rpos;
-#if REGISTERS >= 5
-		REG5	long		fc;
-#endif
-		REG6	int			outbits;
-		REG7    int			rlop;
-		REG8	int			rsize;
-		REG9	int			stcode;
-		REG10	code_int	free_ent;
-		REG11	int			boff;
-		REG12	int			n_bits;
-		REG13	int			ratio;
-		REG14	long		checkpoint;
-		REG15	code_int	extcode;
+		long hp;
+		int rpos;
+		long fc;
+		int outbits;
+		int rlop;
+		int rsize;
+		int stcode;
+		code_int free_ent;
+		int boff;
+		int n_bits;
+		int ratio;
+		long checkpoint;
+		code_int extcode;
 		union
 		{
 			long			code;
@@ -1377,7 +1258,7 @@ compress(fdin, fdout)
 		bytes_out = 0; bytes_in = 0;
 		outbuf[0] = MAGIC_1;
 		outbuf[1] = MAGIC_2;
-		outbuf[2] = (char)(maxbits | block_mode);
+		outbuf[2] = (char)(maxbits | BLOCK_MODE);
 		boff = outbits = (3<<3);
 		fcode.code = 0;
 
@@ -1417,7 +1298,7 @@ compress(fdin, fdout)
 
 				if (!stcode && bytes_in >= checkpoint && fcode.e.ent < FIRST)
 				{
-					REG1 long int rat;
+					long int rat;
 
 					checkpoint = bytes_in + CHECK_GAP;
 
@@ -1461,7 +1342,7 @@ compress(fdin, fdout)
 				}
 
 				{
-					REG1	int		i;
+					int i;
 
 					i = rsize-rlop;
 
@@ -1483,12 +1364,8 @@ next:  			if (rpos >= rlop)
 next2: 			fcode.e.c = inbuf[rpos++];
 #ifndef FAST
 				{
-					REG1 	code_int	i;
-#if REGISTERS >= 5
+					code_int i;
 					fc = fcode.code;
-#else
-#	define			fc fcode.code
-#endif
 					hp = (((long)(fcode.e.c)) << (BITS-8)) ^ (long)(fcode.e.ent);
 
 					if ((i = htabof(hp)) == fc)
@@ -1496,7 +1373,7 @@ next2: 			fcode.e.c = inbuf[rpos++];
 
 					if (i != -1)
 					{
-						REG4 long		disp;
+						long disp;
 
 						disp = (HSIZE - hp)-1;	/* secondary hash (after G. Knott) */
 
@@ -1512,13 +1389,9 @@ next2: 			fcode.e.c = inbuf[rpos++];
 				}
 #else
 				{
-					REG1 long	i;
-					REG4 long	p;
-#if REGISTERS >= 5
+					long i;
+					long p;
 					fc = fcode.code;
-#else
-#	define			fc fcode.code
-#endif
 					hp = ((((long)(fcode.e.c)) << (HBITS-8)) ^ (long)(fcode.e.ent));
 
 					if ((i = htabof(hp)) == fc)	goto hfound;
@@ -1541,13 +1414,8 @@ out:			;
 				output(outbuf,outbits,fcode.e.ent,n_bits);
 
 				{
-#if REGISTERS < 5
-#	undef	fc
-					REG1 long	fc;
-					fc = fcode.code;
-#endif
+					long fc = fcode.code;
 					fcode.e.ent = fcode.e.c;
-
 
 					if (stcode)
 					{
@@ -1596,21 +1464,22 @@ decompress(fdin, fdout)
 	int		fdin;
 	int		fdout;
 	{
-	    REG2 	char_type 		*stackp;
-	    REG3	code_int		 code;
-    	REG4	int				 finchar;
-		REG5	code_int		 oldcode;
-		REG6	code_int		 incode;
-		REG7	int				 inbits;
-		REG8	int				 posbits;
-		REG9	int				 outpos;
-		REG10	int				 insize;
-		REG11	int				 bitmask;
-		REG12	code_int		 free_ent;
-		REG13	code_int		 maxcode;
-		REG14	code_int		 maxmaxcode;
-		REG15	int				 n_bits;
-		REG16	int				 rsize;
+		char_type *stackp;
+		code_int code;
+		int finchar;
+		code_int oldcode;
+		code_int incode;
+		int inbits;
+		int posbits;
+		int outpos;
+		int insize;
+		int bitmask;
+		code_int free_ent;
+		code_int maxcode;
+		code_int maxmaxcode;
+		int n_bits;
+		int rsize;
+		int block_mode;
 
 		bytes_in = 0;
 		bytes_out = 0;
@@ -1668,9 +1537,9 @@ decompress(fdin, fdout)
 		{
 resetbuf:	;
 			{
-				REG1	 int	i;
-				int				e;
-				int				o;
+				int i;
+				int e;
+				int o;
 
 				o = posbits >> 3;
 				e = o <= insize ? insize - o : 0;
@@ -1741,7 +1610,7 @@ resetbuf:	;
 				{
 					if (code > free_ent)
 					{
-						REG1 char_type 		*p;
+						char_type *p;
 
 						posbits -= n_bits;
 						p = &inbuf[posbits>>3];
@@ -1767,7 +1636,7 @@ resetbuf:	;
 			/* And put them out in forward order */
 
 				{
-					REG1 int	i;
+					int i;
 
 					if (outpos+(i = (de_stack-stackp)) >= OBUFSIZ)
 					{
@@ -1848,7 +1717,7 @@ prratio(stream, num, den)
 	long int	 num;
 	long int	 den;
 	{
-		REG1 int q;			/* Doesn't need to be long */
+		int q;			/* Doesn't need to be long */
 
 		if (den > 0)
 		{
@@ -1874,23 +1743,8 @@ about()
 	{
 		printf("Compress version: %s\n", version_id);
 		printf("Compile options:\n        ");
-#if BYTEORDER == 4321 && NOALLIGN == 1
-		printf("USE_BYTEORDER, ");
-#endif
 #ifdef FAST
 		printf("FAST, ");
-#endif
-#ifdef vax
-		printf("vax, ");
-#endif
-#ifdef DIRENT
-		printf("DIRENT, ");
-#endif
-#ifdef SYSDIR
-		printf("SYSDIR, ");
-#endif
-#ifdef NO_UCHAR
-		printf("NO_UCHAR, ");
 #endif
 #ifdef SIGNED_COMPARE_SLOW
 		printf("SIGNED_COMPARE_SLOW, ");
@@ -1907,10 +1761,11 @@ about()
 #ifdef LSTAT
 		printf("LSTAT, ");
 #endif
-		printf("\n        REGISTERS=%d IBUFSIZ=%d, OBUFSIZ=%d, BITS=%d\n",
-			REGISTERS, IBUFSIZ, OBUFSIZ, BITS);
+		printf("\n        IBUFSIZ=%d, OBUFSIZ=%d, BITS=%d\n",
+			IBUFSIZ, OBUFSIZ, BITS);
 
 		printf("\n\
+Author version 5.x (Modernization):\n\
 Author version 4.2.4.x (Maintenance):\n\
      Mike Frysinger  (vapier@gmail.com)\n\
 \n\
